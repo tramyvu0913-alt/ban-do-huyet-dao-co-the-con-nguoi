@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Y Đạo 3D - Bản đồ Huyệt đạo & Dụng cụ Trị liệu</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Three.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF8F5;
+      color: #2C3E35;
+    }
+    h1, h2, h3, h4, .font-serif {
+      font-family: 'Playfair Display', serif;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1ECE4;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C2B49A;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A39379;
+    }
+    .custom-gradient-bg {
+      background: linear-gradient(135deg, #1E382B 0%, #0D1B14 100%);
+    }
+    /* Glassmorphism */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(241, 236, 228, 0.6);
+    }
+    @keyframes spin-slow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spin-slow 12s linear infinite;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#142B20',
+              green: '#1E3C2F',
+              sage: '#8FA89B',
+              gold: '#C5A059',
+              goldlight: '#E5D3B3',
+              cream: '#FAF8F5',
+              beige: '#F1ECE4'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-brand-dark text-white border-b border-brand-green border-opacity-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('map')">
+          <div class="w-10 h-10 rounded-full bg-brand-gold flex items-center justify-center text-brand-dark font-serif font-bold text-xl shadow-inner">
+            Y
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-wider text-brand-goldlight">Y ĐẠO 3D</h1>
+            <p class="text-xs text-brand-sage font-medium tracking-tight">Bản đồ Huyệt đạo & Trị liệu Tự nhiên</p>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="hidden md:flex space-x-1">
+          <button id="nav-map" onclick="switchTab('map')" class="px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 text-brand-goldlight bg-brand-green bg-opacity-40">
+            <i data-lucide="map" class="inline-block w-4 h-4 mr-1.5 align-text-bottom"></i> Bản Đồ 3D
+          </button>
+          <button id="nav-shop" onclick="switchTab('shop')" class="px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 text-gray-300 hover:text-white hover:bg-brand-green hover:bg-opacity-20">
+            <i data-lucide="shopping-bag" class="inline-block w-4 h-4 mr-1.5 align-text-bottom"></i> Bộ Dụng Cụ Ấn Huyệt
+          </button>
+          <button id="nav-guide" onclick="switchTab('guide')" class="px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 text-gray-300 hover:text-white hover:bg-brand-green hover:bg-opacity-20">
+            <i data-lucide="book-open" class="inline-block w-4 h-4 mr-1.5 align-text-bottom"></i> Hướng Dẫn & Cẩm Nang
+          </button>
+        </nav>
+
+        <!-- Right Icons -->
+        <div class="flex items-center gap-4">
+          <!-- Search box -->
+          <div class="relative hidden sm:block">
+            <input type="text" id="global-search" oninput="handleSearch(this.value)" placeholder="Tìm tên huyệt, công dụng..." class="w-64 bg-brand-green bg-opacity-40 text-sm text-white placeholder-brand-sage rounded-full py-2 pl-4 pr-10 border border-brand-sage border-opacity-30 focus:outline-none focus:border-brand-gold transition-all">
+            <i data-lucide="search" class="absolute right-3 top-2.5 w-4.5 h-4.5 text-brand-sage"></i>
+            <!-- Search Results Dropdown -->
+            <div id="search-dropdown" class="absolute left-0 right-0 mt-2 bg-white text-brand-dark rounded-xl shadow-2xl border border-brand-beige overflow-hidden hidden z-50 max-h-80 overflow-y-auto">
+              <!-- Dynamic content -->
+            </div>
+          </div>
+
+          <!-- Cart Button -->
+          <button onclick="toggleCartDrawer(true)" class="relative p-2.5 rounded-full bg-brand-green bg-opacity-40 hover:bg-opacity-60 transition-all border border-brand-gold border-opacity-30">
+            <i data-lucide="shopping-cart" class="w-5 h-5 text-brand-goldlight"></i>
+            <span id="cart-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full hidden">0</span>
+          </button>
+
+          <!-- Mobile Menu Button -->
+          <button class="md:hidden p-2 text-brand-goldlight" onclick="toggleMobileMenu()">
+            <i data-lucide="menu" id="menu-icon" class="w-6 h-6"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden bg-brand-dark border-t border-brand-green border-opacity-30 px-4 py-4 space-y-2">
+      <button onclick="switchTab('map'); toggleMobileMenu()" class="block w-full text-left px-4 py-2.5 rounded-lg text-brand-goldlight font-semibold bg-brand-green bg-opacity-30">
+        <i data-lucide="map" class="inline-block w-4 h-4 mr-2"></i> Bản Đồ 3D
+      </button>
+      <button onclick="switchTab('shop'); toggleMobileMenu()" class="block w-full text-left px-4 py-2.5 rounded-lg text-gray-300 hover:text-white">
+        <i data-lucide="shopping-bag" class="inline-block w-4 h-4 mr-2"></i> Bộ Dụng Cụ Ấn Huyệt
+      </button>
+      <button onclick="switchTab('guide'); toggleMobileMenu()" class="block w-full text-left px-4 py-2.5 rounded-lg text-gray-300 hover:text-white">
+        <i data-lucide="book-open" class="inline-block w-4 h-4 mr-2"></i> Hướng Dẫn & Cẩm Nang
+      </button>
+      <div class="pt-4 border-t border-brand-green border-opacity-20">
+        <input type="text" oninput="handleSearch(this.value)" placeholder="Tìm huyệt đạo..." class="w-full bg-brand-green bg-opacity-30 text-white placeholder-brand-sage rounded-lg py-2 px-3 focus:outline-none">
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN BODY -->
+  <main class="flex-grow">
+
+    <!-- TAB 1: BẢN ĐỒ HUYỆT ĐẠO 3D (ACTIVE) -->
+    <section id="tab-map" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-opacity duration-300">
+      
+      <!-- Intro & Filter row -->
+      <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-brand-gold font-semibold tracking-widest text-xs uppercase block mb-1">Mô phỏng 3D thời gian thực</span>
+          <h2 class="text-3xl md:text-4xl font-serif text-brand-dark font-bold">Khám Phá Sinh Huyệt 360°</h2>
+          <p class="text-sm text-gray-600 mt-1 max-w-xl">Giữ và kéo chuột để xoay mô hình 3D, lăn chuột để phóng to. Nhấp vào các điểm huyệt phát sáng để mở xem cẩm nang trị liệu và dụng cụ hỗ trợ tương ứng.</p>
+        </div>
+        
+        <!-- View Toggle & Reset controls -->
+        <div class="flex items-center gap-3">
+          <div class="bg-brand-beige p-1 rounded-full flex gap-1">
+            <button id="btn-view-front" onclick="switchView('front')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-green text-white shadow-sm">Mặt Trước</button>
+            <button id="btn-view-back" onclick="switchView('back')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all text-gray-600 hover:text-brand-dark">Mặt Sau</button>
+          </div>
+          <button onclick="resetZoom()" class="flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-bold border border-brand-sage text-brand-green hover:bg-brand-beige transition-all">
+            <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i> Toàn Thân
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Interactive Interface -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- Left & Center column: The Interactive Human Viewer (Takes 7 cols) -->
+        <div class="lg:col-span-7 bg-brand-dark rounded-3xl p-6 relative overflow-hidden shadow-2xl flex flex-col items-center justify-center min-h-[600px] custom-gradient-bg border border-brand-green border-opacity-40">
+          
+          <!-- Background Grid Deco -->
+          <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#C5A059 1px, transparent 1px); background-size: 20px 20px;"></div>
+          
+          <!-- Anatomy Background Glow Effect -->
+          <div class="absolute w-72 h-72 rounded-full bg-brand-gold opacity-5 filter blur-[80px] pointer-events-none"></div>
+
+          <!-- Compass/Anatomy Hud Decoration -->
+          <div class="absolute top-6 left-6 text-brand-sage text-xxs font-mono flex flex-col gap-1 pointer-events-none opacity-60">
+            <div>SYS_3D_ENGINE: ACTIVE (THREE.JS)</div>
+            <div>RENDER_MODE: HOLOGRAPHIC_3D_MESH</div>
+            <div>CONTROL: TOUCH/MOUSE_DRAG_360</div>
+            <div id="hud-zoom">ZOOM_LEVEL: 1.0x (ALL)</div>
+          </div>
+          
+          <!-- Hover/Helper Hint Overlay -->
+          <div class="absolute bottom-6 left-6 bg-black bg-opacity-40 text-brand-goldlight text-xs px-3 py-1.5 rounded-lg backdrop-blur-sm pointer-events-none flex items-center gap-1.5">
+            <i data-lucide="info" class="w-3.5 h-3.5 text-brand-gold animate-pulse"></i>
+            <span id="hover-tip">Kéo để xoay 360° | Cuộn để zoom</span>
+          </div>
+
+          <!-- View Side Label -->
+          <div class="absolute top-6 right-6 px-3 py-1 rounded-full border border-brand-gold border-opacity-30 bg-brand-dark bg-opacity-60 text-brand-gold text-xs font-bold uppercase tracking-wider">
+            <span id="view-side-label">Diện Kháng - Mặt Trước</span>
+          </div>
+
+          <!-- Interactive 3D Canvas Container -->
+          <div class="relative w-full h-[540px] flex items-center justify-center transition-all bg-brand-dark bg-opacity-40 rounded-2xl overflow-hidden border border-brand-green border-opacity-20 shadow-inner">
+            <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+            
+            <!-- 3D Rotation Controls Overlay -->
+            <div class="absolute bottom-4 right-4 flex flex-col gap-2">
+              <button onclick="toggleAutoRotate()" id="btn-auto-rotate" class="p-2.5 rounded-full bg-brand-dark bg-opacity-80 hover:bg-opacity-100 border border-brand-gold border-opacity-40 text-brand-goldlight text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md transition-all" title="Tự động xoay 360">
+                <i data-lucide="rotate-cw" class="w-4 h-4 animate-spin-slow"></i> <span id="auto-rotate-text" class="hidden sm:inline">Tắt Xoay</span>
+              </button>
+              <button onclick="resetModelRotation()" class="p-2.5 rounded-full bg-brand-dark bg-opacity-80 hover:bg-opacity-100 border border-brand-gold border-opacity-40 text-brand-goldlight text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md transition-all" title="Về chính diện">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> <span class="hidden sm:inline">Chính Diện</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column: Acupoint Info Pane & Integrated Store Suggestion (Takes 5 cols) -->
+        <div id="info-pane" class="lg:col-span-5 flex flex-col gap-6">
+          
+          <!-- State 1: Active Detail View (When a point is clicked) -->
+          <div id="active-detail-panel" class="glass-panel rounded-3xl p-6 shadow-xl border border-brand-beige relative overflow-hidden hidden">
+            <!-- Decorative corner accent -->
+            <div class="absolute top-0 right-0 w-16 h-16 bg-brand-gold opacity-10 rounded-bl-full"></div>
+            
+            <div class="flex items-center justify-between mb-4 pb-4 border-b border-brand-beige">
+              <span id="detail-code" class="text-xs font-bold font-mono px-2.5 py-1 bg-brand-beige text-brand-green rounded-md uppercase tracking-wider">Huyệt vị</span>
+              <button onclick="resetToGlobalInfo()" class="text-gray-400 hover:text-brand-dark transition-all">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- Title & Anatomy position -->
+            <div class="mb-5">
+              <h3 id="detail-name" class="text-3xl font-serif font-bold text-brand-dark mb-1">Tên Huyệt Đạo</h3>
+              <p id="detail-sino" class="text-sm font-medium text-brand-gold tracking-wide italic">Tên chữ Hán / Kinh Mạch</p>
+              <div class="mt-2.5 flex items-center gap-1.5 text-xs text-gray-500">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-sage"></i>
+                <span id="detail-pos">Vị trí của huyệt đạo trên cơ thể</span>
+              </div>
+            </div>
+
+            <!-- Tabs in detail: Tác dụng / Cách bấm -->
+            <div class="mb-5">
+              <div class="flex border-b border-brand-beige text-sm font-semibold mb-3">
+                <button onclick="switchDetailTab('effects')" id="btn-tab-effects" class="pb-2 border-b-2 border-brand-gold text-brand-dark mr-4">Tác Dụng Trị Liệu</button>
+                <button onclick="switchDetailTab('steps')" id="btn-tab-steps" class="pb-2 border-b-2 border-transparent text-gray-400 hover:text-brand-green">Cách Ấn Huyệt</button>
+              </div>
+              
+              <!-- Content tab 1: Effects -->
+              <div id="detail-tab-effects-content" class="text-sm text-gray-600 space-y-2 leading-relaxed">
+                <!-- Dynamic text -->
+              </div>
+              
+              <!-- Content tab 2: Steps -->
+              <div id="detail-tab-steps-content" class="text-sm text-gray-600 hidden leading-relaxed">
+                <ol id="detail-steps-list" class="list-decimal pl-5 space-y-2">
+                  <!-- Dynamic steps -->
+                </ol>
+              </div>
+            </div>
+
+            <!-- INTERACTIVE VALUE-ADD: RECOMMENDED TOOLKIT (E-commerce Linkage) -->
+            <div id="suggested-tool-container" class="bg-[#FAF8F5] border-2 border-dashed border-brand-gold border-opacity-40 rounded-2xl p-4 mt-6">
+              <div class="flex items-center gap-1.5 mb-3">
+                <i data-lucide="sparkles" class="w-4 h-4 text-brand-gold animate-bounce"></i>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-brand-green">Dụng cụ hỗ trợ bấm huyệt khuyên dùng</h4>
+              </div>
+              
+              <div class="flex gap-4 items-center">
+                <!-- Tool Image placeholder using beautifully decorated SVG -->
+                <div id="tool-svg-box" class="w-16 h-16 rounded-xl bg-white flex items-center justify-center border border-brand-beige shadow-sm flex-shrink-0">
+                  <!-- Dynamic SVG matching the recommended tool goes here -->
+                </div>
+                
+                <div class="flex-grow">
+                  <h5 id="suggested-tool-name" class="text-sm font-bold text-brand-dark line-clamp-1">Lược Sừng Trị Liệu Da Đầu</h5>
+                  <p id="suggested-tool-desc" class="text-xxs text-gray-500 line-clamp-1 mt-0.5">Giúp điều lực sâu hơn, tăng hiệu quả khai thông huyệt Bách Hội.</p>
+                  <div class="flex items-center justify-between mt-2">
+                    <span id="suggested-tool-price" class="text-sm font-bold text-brand-gold">150.000đ</span>
+                    <button id="btn-add-suggested-tool" class="px-3.5 py-1 bg-brand-green hover:bg-brand-dark text-white rounded-full text-xs font-bold flex items-center gap-1 transition-all">
+                      <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Thêm vào giỏ
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- State 2: Default Global Information Pane (When no point is clicked) -->
+          <div id="default-info-panel" class="glass-panel rounded-3xl p-6 shadow-xl border border-brand-beige">
+            <h3 class="text-2xl font-serif font-bold text-brand-dark mb-4">Tìm Hiểu Nhanh</h3>
+            
+            <div class="space-y-4">
+              <!-- Item 1: Head Guide -->
+              <div onclick="zoomToZone('head')" class="group flex items-start gap-4 p-3 rounded-2xl hover:bg-brand-beige hover:bg-opacity-50 cursor-pointer transition-all">
+                <div class="w-10 h-10 rounded-xl bg-brand-gold bg-opacity-10 text-brand-gold flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                  <i data-lucide="smile" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="text-sm font-bold text-brand-dark group-hover:text-brand-gold transition-colors">Vùng Đầu (Giảm căng thẳng, mất ngủ)</h4>
+                  <p class="text-xs text-gray-500 mt-0.5">Nơi hội tụ của các huyệt đỉnh cao thần kinh như Bách Hội, Ấn Đường, giúp giải tỏa tinh thần nhanh chóng.</p>
+                </div>
+              </div>
+
+              <!-- Item 2: Torso Guide -->
+              <div onclick="zoomToZone('torso')" class="group flex items-start gap-4 p-3 rounded-2xl hover:bg-brand-beige hover:bg-opacity-50 cursor-pointer transition-all">
+                <div class="w-10 h-10 rounded-xl bg-brand-gold bg-opacity-10 text-brand-gold flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                  <i data-lucide="activity" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="text-sm font-bold text-brand-dark group-hover:text-brand-gold transition-colors">Vùng Ngực & Bụng (Bổ tỳ vị, dưỡng khí)</h4>
+                  <p class="text-xs text-gray-500 mt-0.5">Huyệt Khí Hải, Quan Nguyên điều hòa nguyên khí cơ thể. Hợp Cốc và Nội Quan ở tay hỗ trợ giảm mỏi tức, cải thiện dạ dày.</p>
+                </div>
+              </div>
+
+              <!-- Item 3: Legs Guide -->
+              <div onclick="zoomToZone('legs')" class="group flex items-start gap-4 p-3 rounded-2xl hover:bg-brand-beige hover:bg-opacity-50 cursor-pointer transition-all">
+                <div class="w-10 h-10 rounded-xl bg-brand-gold bg-opacity-10 text-brand-gold flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                  <i data-lucide="accessibility" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="text-sm font-bold text-brand-dark group-hover:text-brand-gold transition-colors">Vùng Chân (Gốc sinh mệnh, thọ lâu)</h4>
+                  <p class="text-xs text-gray-500 mt-0.5">Sở hữu những huyệt hồi sinh thể lực lớn như Túc Tam Lý, Tam Âm Giao và huyệt thải độc cực mạnh Dũng Tuyền.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trust / Expertise Banner -->
+            <div class="mt-8 pt-6 border-t border-brand-beige flex items-center gap-4">
+              <div class="w-12 h-12 rounded-full border-2 border-brand-gold flex items-center justify-center font-serif text-brand-gold font-bold italic text-lg shadow-sm">
+                Y
+              </div>
+              <div>
+                <p class="text-xs font-bold text-brand-dark">Đội ngũ Y học cổ truyền Y Đạo</p>
+                <p class="text-xxs text-gray-500 mt-0.5">Hệ thống bản đồ huyệt đạo được kiểm duyệt và định vị chính xác bởi chuyên gia châm cứu đầu ngành.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Navigation Tip Card -->
+          <div class="bg-brand-dark text-white rounded-3xl p-6 shadow-xl relative overflow-hidden">
+            <div class="absolute right-0 bottom-0 opacity-10 translate-x-4 translate-y-4">
+              <i data-lucide="heart-pulse" class="w-36 h-36"></i>
+            </div>
+            <h4 class="text-lg font-bold font-serif text-brand-goldlight mb-2">Đặc Quyền Hội Viên Y Đạo</h4>
+            <p class="text-xs text-brand-sage leading-relaxed mb-4">Nhận trọn bộ cẩm nang tự trị liệu đau đầu, mất ngủ mạn tính tại nhà kết hợp các công cụ chuyên dụng.</p>
+            <button onclick="switchTab('shop')" class="px-5 py-2.5 bg-brand-gold hover:bg-brand-goldlight text-brand-dark text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-md">
+              Mở khóa bộ dụng cụ <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 2: BỘ DỤNG CỤ ẤN HUYỆT (E-COMMERCE SHOP) -->
+    <section id="tab-shop" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-opacity duration-300 hidden">
+      
+      <!-- Shop Header & Hero banner -->
+      <div class="bg-brand-dark rounded-3xl p-8 md:p-12 text-white mb-10 relative overflow-hidden shadow-2xl border border-brand-green border-opacity-40 custom-gradient-bg">
+        <div class="absolute right-0 bottom-0 opacity-15 translate-x-6 translate-y-6 pointer-events-none">
+          <i data-lucide="shopping-bag" class="w-64 h-64 text-brand-gold"></i>
+        </div>
+        <div class="max-w-xl relative z-10">
+          <span class="text-brand-gold font-semibold tracking-widest text-xs uppercase block mb-2">Cửa Hàng Y Đạo</span>
+          <h2 class="text-3xl md:text-5xl font-serif font-bold text-brand-goldlight mb-4">Bộ Dụng Cụ Trị Liệu & Khai Thông Kinh Huyệt</h2>
+          <p class="text-sm md:text-base text-brand-sage leading-relaxed mb-6">Được chế tác từ các nguyên liệu tự nhiên cao cấp như Sừng bò tự nhiên, Gỗ Bách Xanh nguyên khối và Đá thạch anh tinh khiết để mang lại xung truyền dẫn lực hoàn hảo nhất lên tế bào huyệt vị.</p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="filterShop('all')" class="px-5 py-2 bg-brand-gold text-brand-dark text-xs font-bold rounded-full transition-all hover:bg-brand-goldlight">Xem Tất Cả Sản Phẩm</button>
+            <button onclick="filterShop('combo')" class="px-5 py-2 bg-brand-green bg-opacity-50 text-brand-goldlight text-xs font-bold rounded-full border border-brand-gold border-opacity-30 transition-all hover:bg-brand-green">Mua Combo Giải Pháp</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shop Main Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        
+        <!-- Left Filter Panel -->
+        <div class="lg:col-span-1 space-y-6">
+          <div class="glass-panel rounded-2xl p-5 border border-brand-beige">
+            <h3 class="text-lg font-bold text-brand-dark mb-4 pb-2 border-b border-brand-beige">Bộ lọc sản phẩm</h3>
+            
+            <!-- Filter by category -->
+            <div class="mb-6">
+              <label class="text-xs font-bold text-brand-gold uppercase tracking-wider block mb-3">Phân Nhóm</label>
+              <div class="space-y-2">
+                <button onclick="filterShop('all')" id="filter-btn-all" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold transition-all bg-brand-beige text-brand-dark border-l-4 border-brand-gold">Tất cả sản phẩm</button>
+                <button onclick="filterShop('combo')" id="filter-btn-combo" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold transition-all text-gray-600 hover:bg-brand-beige hover:bg-opacity-50">Combo theo giải pháp</button>
+                <button onclick="filterShop('horn')" id="filter-btn-horn" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold transition-all text-gray-600 hover:bg-brand-beige hover:bg-opacity-50">Dụng cụ Sừng tự nhiên</button>
+                <button onclick="filterShop('wood')" id="filter-btn-wood" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold transition-all text-gray-600 hover:bg-brand-beige hover:bg-opacity-50">Dụng cụ Gỗ thơm</button>
+              </div>
+            </div>
+
+            <!-- Filter by body region target -->
+            <div class="mb-6">
+              <label class="text-xs font-bold text-brand-gold uppercase tracking-wider block mb-3">Tác Động Theo Vùng</label>
+              <div class="space-y-1">
+                <label class="flex items-center gap-2 text-sm text-gray-600 hover:text-brand-dark cursor-pointer py-1">
+                  <input type="checkbox" onchange="filterByRegion('head', this.checked)" class="rounded text-brand-gold focus:ring-brand-gold">
+                  Trị liệu vùng Đầu - Cổ
+                </label>
+                <label class="flex items-center gap-2 text-sm text-gray-600 hover:text-brand-dark cursor-pointer py-1">
+                  <input type="checkbox" onchange="filterByRegion('torso', this.checked)" class="rounded text-brand-gold focus:ring-brand-gold">
+                  Khai thông Ngực - Bụng
+                </label>
+                <label class="flex items-center gap-2 text-sm text-gray-600 hover:text-brand-dark cursor-pointer py-1">
+                  <input type="checkbox" onchange="filterByRegion('legs', this.checked)" class="rounded text-brand-gold focus:ring-brand-gold">
+                  Dưỡng bàn chân & Đùi
+                </label>
+              </div>
+            </div>
+
+            <!-- Guarantees Badge -->
+            <div class="pt-4 border-t border-brand-beige space-y-3 text-xxs text-gray-500">
+              <div class="flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-brand-gold flex-shrink-0"></i>
+                <span>100% Sừng và Gỗ tự nhiên thật 100%</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="truck" class="w-4 h-4 text-brand-gold flex-shrink-0"></i>
+                <span>Giao hàng nhanh toàn quốc chỉ trong 2-3 ngày</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Product Grid -->
+        <div class="lg:col-span-3">
+          <div id="product-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Dynamic Product Cards are injected here -->
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 3: HƯỚNG DẪN & CẨM NANG -->
+    <section id="tab-guide" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-opacity duration-300 hidden">
+      <div class="max-w-3xl mx-auto text-center mb-12">
+        <span class="text-brand-gold font-semibold tracking-widest text-xs uppercase block mb-1">Cẩm nang Y học cổ truyền</span>
+        <h2 class="text-4xl font-serif font-bold text-brand-dark">Hướng Dẫn Bấm Huyệt Trị Liệu Tại Nhà</h2>
+        <p class="text-sm text-gray-600 mt-2">Đọc các bài viết khoa học đã được kiểm định để tích lũy kiến thức tự chăm sóc sức khỏe chủ động cho bạn và người thân.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        
+        <!-- Guide card 1 -->
+        <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-brand-beige hover:-translate-y-1 transition-transform duration-300">
+          <div class="h-48 bg-brand-green bg-opacity-20 flex items-center justify-center relative overflow-hidden">
+            <i data-lucide="brain" class="w-20 h-20 text-brand-gold opacity-50"></i>
+            <span class="absolute top-4 left-4 px-3 py-1 rounded-full text-xxs font-bold bg-brand-dark text-brand-goldlight">VÙNG ĐẦU</span>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold font-serif text-brand-dark hover:text-brand-gold transition-colors cursor-pointer mb-2">Liệu pháp giảm đau đầu, mất ngủ mạn tính bằng huyệt Bách Hội</h3>
+            <p class="text-xs text-gray-500 mb-4">Huyệt Bách Hội được xem là thiên cực giải phong. Học ngay lộ trình 10 phút xoa day bấm huyệt định thần tức thì trước khi ngủ...</p>
+            <div class="flex items-center justify-between pt-4 border-t border-brand-beige">
+              <span class="text-xxs font-bold text-brand-gold">5 phút đọc</span>
+              <a href="#" onclick="showNotification('Bài viết hướng dẫn chi tiết đang được các bác sĩ Y Đạo biên soạn và cập nhật!'); return false;" class="text-xs font-bold text-brand-green flex items-center gap-1 hover:text-brand-gold">Đọc tiếp <i data-lucide="arrow-right" class="w-3 h-3"></i></a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guide card 2 -->
+        <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-brand-beige hover:-translate-y-1 transition-transform duration-300">
+          <div class="h-48 bg-brand-green bg-opacity-20 flex items-center justify-center relative overflow-hidden">
+            <i data-lucide="heart" class="w-20 h-20 text-brand-gold opacity-50"></i>
+            <span class="absolute top-4 left-4 px-3 py-1 rounded-full text-xxs font-bold bg-brand-dark text-brand-goldlight">TIÊU HÓA</span>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold font-serif text-brand-dark hover:text-brand-gold transition-colors cursor-pointer mb-2">Cải thiện hệ tiêu hóa, bổ trợ dạ dày thông qua huyệt Túc Tam Lý</h3>
+            <p class="text-xs text-gray-500 mb-4">Các tác động cơ học sâu vào huyệt vị Túc Tam Lý đã được chứng minh lâm sàng kích thích đường tiêu hóa hấp thu dinh dưỡng và giải tỏa chứng đầy bụng...</p>
+            <div class="flex items-center justify-between pt-4 border-t border-brand-beige">
+              <span class="text-xxs font-bold text-brand-gold">7 phút đọc</span>
+              <a href="#" onclick="showNotification('Bài viết hướng dẫn chi tiết đang được các bác sĩ Y Đạo biên soạn và cập nhật!'); return false;" class="text-xs font-bold text-brand-green flex items-center gap-1 hover:text-brand-gold">Đọc tiếp <i data-lucide="arrow-right" class="w-3 h-3"></i></a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guide card 3 -->
+        <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-brand-beige hover:-translate-y-1 transition-transform duration-300">
+          <div class="h-48 bg-brand-green bg-opacity-20 flex items-center justify-center relative overflow-hidden">
+            <i data-lucide="sparkles" class="w-20 h-20 text-brand-gold opacity-50"></i>
+            <span class="absolute top-4 left-4 px-3 py-1 rounded-full text-xxs font-bold bg-brand-dark text-brand-goldlight">NGŨ HÀNH</span>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold font-serif text-brand-dark hover:text-brand-gold transition-colors cursor-pointer mb-2">Ứng dụng sừng trâu tự nhiên trong việc dẫn truyền sinh khí khi ấn huyệt</h3>
+            <p class="text-xs text-gray-500 mb-4">Tại sao sừng trâu lại được các thầy thuốc ưu tiên hàng đầu so với nhựa hay kim loại? Bản chất dòng năng lượng từ sinh vật tự nhiên và tác động vật lý...</p>
+            <div class="flex items-center justify-between pt-4 border-t border-brand-beige">
+              <span class="text-xxs font-bold text-brand-gold">4 phút đọc</span>
+              <a href="#" onclick="showNotification('Bài viết hướng dẫn chi tiết đang được các bác sĩ Y Đạo biên soạn và cập nhật!'); return false;" class="text-xs font-bold text-brand-green flex items-center gap-1 hover:text-brand-gold">Đọc tiếp <i data-lucide="arrow-right" class="w-3 h-3"></i></a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- SHOPPING CART SLIDE DRAWER (Right sliding menu) -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 overflow-hidden hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+    <div class="absolute inset-0 overflow-hidden">
+      <!-- Dark Overlay -->
+      <div onclick="toggleCartDrawer(false)" class="absolute inset-0 bg-black bg-opacity-50 transition-opacity"></div>
+
+      <div class="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+        <div class="pointer-events-auto w-screen max-w-md bg-white shadow-2xl border-l border-brand-beige flex flex-col h-full">
+          
+          <!-- Header -->
+          <div class="px-6 py-6 border-b border-brand-beige flex items-center justify-between bg-brand-dark text-white">
+            <h2 class="text-lg font-bold font-serif text-brand-goldlight flex items-center gap-2">
+              <i data-lucide="shopping-cart" class="w-5 h-5 text-brand-gold"></i> Giỏ Hàng Y Đạo
+            </h2>
+            <button onclick="toggleCartDrawer(false)" class="p-2 text-brand-sage hover:text-white rounded-full transition-colors">
+              <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+          </div>
+
+          <!-- Items list -->
+          <div class="flex-grow overflow-y-auto px-6 py-6 space-y-6" id="cart-items-container">
+            <!-- Dynamic items inside -->
+          </div>
+
+          <!-- Footer Total & Checkout -->
+          <div class="px-6 py-6 border-t border-brand-beige bg-[#FAF8F5]">
+            <div class="flex justify-between text-base font-semibold text-brand-dark mb-4">
+              <p>Tạm tính:</p>
+              <p id="cart-total-price" class="text-brand-gold text-lg font-bold">0đ</p>
+            </div>
+            <p class="text-xxs text-gray-500 mb-6">Miễn phí giao hàng khi đặt trọn gói combo ngày hôm nay.</p>
+            <button onclick="processCheckout()" class="w-full py-4 bg-brand-green hover:bg-brand-dark text-white font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+              Xác Nhận Đặt Hàng <i data-lucide="check-circle" class="w-5 h-5 text-brand-gold"></i>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL SUCCESS -->
+  <div id="checkout-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 hidden p-4">
+    <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border border-brand-beige relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-24 h-24 bg-brand-gold opacity-10 rounded-bl-full"></div>
+      
+      <div class="w-16 h-16 bg-brand-gold bg-opacity-20 rounded-full flex items-center justify-center text-brand-gold mx-auto mb-4">
+        <i data-lucide="sparkles" class="w-8 h-8"></i>
+      </div>
+      
+      <h3 class="text-2xl font-serif font-bold text-brand-dark mb-2">Đăng Ký Đặt Hàng Thành Công!</h3>
+      <p class="text-sm text-gray-600 mb-6 leading-relaxed">Cảm ơn bạn đã lựa chọn chăm sóc sức khỏe cùng Y Đạo. Đội ngũ bác sĩ và nhân viên hỗ trợ của chúng tôi sẽ gọi điện xác minh đơn hàng trong vòng 15 phút.</p>
+      
+      <button onclick="toggleCheckoutModal(false)" class="w-full py-3 bg-brand-green hover:bg-brand-dark text-white font-bold rounded-full transition-all shadow-md">
+        Quay lại Trải nghiệm
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-brand-dark text-white py-12 border-t border-brand-green border-opacity-30 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <!-- About -->
+      <div>
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-8 h-8 rounded-full bg-brand-gold flex items-center justify-center text-brand-dark font-serif font-bold text-base shadow-sm">Y</div>
+          <span class="text-lg font-serif font-bold tracking-wider text-brand-goldlight">Y ĐẠO 3D</span>
+        </div>
+        <p class="text-xs text-brand-sage leading-relaxed">Mang y học cổ truyền ngàn năm kết hợp công nghệ mô phỏng tương tác hiện đại. Hướng tới một lối sống an lành, tự chủ.</p>
+      </div>
+      <!-- Links -->
+      <div>
+        <h4 class="text-sm font-bold uppercase tracking-wider text-brand-gold mb-4">Nội Dung Chính</h4>
+        <ul class="space-y-2 text-xs text-brand-sage">
+          <li><a href="#" onclick="switchTab('map'); return false;" class="hover:text-white transition-colors">Bản Đồ 3D Toàn Thân</a></li>
+          <li><a href="#" onclick="switchTab('shop'); return false;" class="hover:text-white transition-colors">Bộ Dụng Cụ Trị Liệu</a></li>
+          <li><a href="#" onclick="switchTab('guide'); return false;" class="hover:text-white transition-colors">Cẩm Nang Sức Khỏe</a></li>
+        </ul>
+      </div>
+      <!-- Contact -->
+      <div>
+        <h4 class="text-sm font-bold uppercase tracking-wider text-brand-gold mb-4">Liên hệ hỗ trợ</h4>
+        <ul class="space-y-2 text-xs text-brand-sage">
+          <li><i data-lucide="phone" class="inline-block w-3.5 h-3.5 mr-2"></i> Hotline đặt hàng: 1900 6080</li>
+          <li><i data-lucide="mail" class="inline-block w-3.5 h-3.5 mr-2"></i> info@ydao3d.vn</li>
+          <li><i data-lucide="map-pin" class="inline-block w-3.5 h-3.5 mr-2"></i> Hà Nội, Việt Nam</li>
+        </ul>
+      </div>
+      <!-- Trust badges -->
+      <div>
+        <h4 class="text-sm font-bold uppercase tracking-wider text-brand-gold mb-4">Chứng nhận uy tín</h4>
+        <div class="flex items-center gap-3">
+          <div class="px-3 py-2 border border-brand-green rounded-lg text-xxs font-mono text-brand-sage">
+            BẢO ĐẢM <br> 100% TỰ NHIÊN
+          </div>
+          <div class="px-3 py-2 border border-brand-green rounded-lg text-xxs font-mono text-brand-sage">
+            CHUYÊN GIA <br> KIỂM DUYỆT
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-6 border-t border-brand-green border-opacity-10 text-center text-xxs text-brand-sage">
+      &copy; 2026 Y Đạo 3D. Đã bảo lưu toàn bộ bản quyền thương mại của dự án.
+    </div>
+  </footer>
+
+  <!-- CORE JAVASCRIPT LOGIC -->
+  <script>
+    // --- ACUPOINTS DATABASE ---
+    const ACUPOINTS = [
+      // FRONT VIEW
+      // Head
+      {
+        id: "bach-hoi",
+        code: "GV20",
+        name: "Huyệt Bách Hội",
+        sinoName: "百會 - Đốc Mạch",
+        view: "front",
+        zone: "head",
+        pos: "Nằm ở đỉnh đầu, tại điểm giao nhau của đường chính trung dọc cơ thể và đường nối hai đỉnh vành tai.",
+        effects: "Giải tỏa căng thẳng tinh thần cực độ, giảm thiểu nhanh chóng các chứng nhức đầu do áp lực công việc, trị chứng mất ngủ kinh niên, thiểu năng tuần hoàn não, giúp định tâm tinh thần sáng suốt.",
+        steps: [
+          "Thả lỏng toàn bộ cơ thể, hít thở nhẹ nhàng điều hòa khí huyết.",
+          "Sử dụng đầu ngón tay giữa hoặc Dụng cụ ấn sừng đặt nhẹ lên đúng điểm giao nhau giữa đỉnh đầu.",
+          "Dùng lực vừa phải day nhẹ xoay tròn theo chiều kim đồng hồ từ 30 đến 50 vòng.",
+          "Tốt nhất nên sử dụng cùng Lược Sừng Trị Liệu để chải nhẹ nhàng khắp da đầu hướng về phía sau từ 5-10 phút."
+        ],
+        toolId: "tool-comb"
+      },
+      {
+        id: "an-duong",
+        code: "EX-HN3",
+        name: "Huyệt Ấn Đường",
+        sinoName: "印堂 - Ngoài Kinh",
+        view: "front",
+        zone: "head",
+        pos: "Nằm ở điểm giữa đường nối hai đầu lông mày trên trán.",
+        effects: "Trị các cơn nhức đầu vùng trán, an thần sâu, chữa mất ngủ cực kỳ nhạy, giúp tập trung trí tuệ, giảm căng thẳng của cơ mắt do nhìn màn hình máy tính lâu.",
+        steps: [
+          "Ngồi hoặc nằm thư giãn hoàn toàn.",
+          "Sử dụng Dụng cụ Day Ấn Gỗ Bách Xanh đặt trực tiếp vào điểm giữa hai đầu chân mày.",
+          "Nhấn sâu nhẹ nhàng trong vòng 1-2 phút kết hợp hít thở chậm.",
+          "Nên bôi một giọt Tinh Dầu Gừng để hỗ trợ tỏa nhiệt giảm mỏi mắt tức thì."
+        ],
+        toolId: "tool-stick-wood"
+      },
+      {
+        id: "nhan-trung",
+        code: "GV26",
+        name: "Huyệt Nhân Trung",
+        sinoName: "人中 - Đốc Mạch",
+        view: "front",
+        zone: "head",
+        pos: "Nằm trên rãnh nhân trung, ở điểm nối 1/3 trên và 2/3 dưới của rãnh.",
+        effects: "Cấp cứu trong trường hợp ngất xỉu đột ngột, chóng mặt dữ dội, hạ huyết áp khẩn cấp, giúp kích thích thần kinh và thông suốt hệ hô hấp nhanh chóng.",
+        steps: [
+          "Dùng lực ngón tay cái hoặc cây ấn huyệt sừng nhấn thẳng góc vào huyệt vị.",
+          "Giữ lực vừa phải trong vòng 10-15 giây rồi thả ra, sau đó lặp lại thao tác cho tới khi tinh thần tỉnh táo trở lại."
+        ],
+        toolId: "tool-sung-ca"
+      },
+
+      // Torso / Abdomen
+      {
+        id: "dan-trung",
+        code: "CV17",
+        name: "Huyệt Đản Trung",
+        sinoName: "膻中 - Nhâm Mạch",
+        view: "front",
+        zone: "torso",
+        pos: "Nằm ở điểm giữa đường nối hai núm vú ở nam giới (ngang khoang liên sườn 4).",
+        effects: "Hỗ trợ điều hòa khí cơ ngực bụng, giảm mệt mỏi khó thở, tăng cường dung tích thông khí của phổi, giải tỏa lo âu u uất chèn ép lồng ngực do stress kéo dài.",
+        steps: [
+          "Đặt phần đế tròn phẳng của Cối Gỗ Ấn Bụng hoặc gót bàn tay áp vào giữa ngực.",
+          "Áp một lực đầm nhẹ, xoay tròn theo chiều kim đồng hồ liên tục 3 phút.",
+          "Hít vào phình bụng, thở ra xẹp bụng một cách đồng điệu với lực ấn."
+        ],
+        toolId: "tool-abdomen-coi"
+      },
+      {
+        id: "khi-hai",
+        code: "CV6",
+        name: "Huyệt Khí Hải",
+        sinoName: "氣海 - Nhâm Mạch (Bể của Khí)",
+        view: "front",
+        zone: "torso",
+        pos: "Dưới rốn thẳng xuống khoảng 1.5 thốn (bằng chiều rộng của 2 ngón tay trỏ và giữa khép lại).",
+        effects: "Bồi bổ nguyên khí, tăng lực sinh mệnh, chống suy nhược mệt mỏi thể chất, nâng cao hệ tiêu hóa và tăng cường khả năng tự phục hồi miễn dịch của cơ thể.",
+        steps: [
+          "Nằm ngửa thoải mái, gối hơi co nhẹ để chùng cơ bụng.",
+          "Sử dụng Cối Gỗ Trị Liệu Vùng Bụng đặt lên vị trí huyệt dưới rốn.",
+          "Dùng hai tay đè nhẹ cối ấn sâu dần xuống bụng theo nhịp thở ra.",
+          "Giữ nguyên lực ấn nông - sâu nhịp nhàng trong 5-10 phút."
+        ],
+        toolId: "tool-abdomen-coi"
+      },
+      {
+        id: "hop-coc",
+        code: "LI4",
+        name: "Huyệt Hợp Cốc",
+        sinoName: "合谷 - Đại Trường Kinh",
+        view: "front",
+        zone: "torso",
+        pos: "Nằm ở hổ khẩu tay (kẽ giữa ngón cái và ngón trỏ), dịch về phía xương bàn ngón trỏ.",
+        effects: "Giảm đau đầu, đau răng, chống cảm cúm hạ sốt vô cùng hiệu nghiệm. Đây là huyệt vạn năng giảm đau thuộc nửa thân trên.",
+        steps: [
+          "Sử dụng ngón tay cái bên đối diện hoặc dùng Cây Trị Liệu Sừng Cá kẹp vào vùng hổ khẩu.",
+          "Day lực mạnh hướng về phía xương ngón tay trỏ sao cho có cảm giác căng tức tê nặng.",
+          "Day giữ liên tục trong 2-3 phút cho cả hai bên tay."
+        ],
+        toolId: "tool-sung-ca"
+      },
+      {
+        id: "noi-quan",
+        code: "PC6",
+        name: "Huyệt Nội Quan",
+        sinoName: "內關 - Tâm Bào Kinh",
+        view: "front",
+        zone: "torso",
+        pos: "Từ lằn chỉ cổ tay trong đo lên 2 thốn (khoảng 3 ngón tay khép lại), nằm giữa hai gân cơ lớn.",
+        effects: "Trị đau dạ dày cấp, buồn nôn, chống say tàu xe tuyệt vời. Có tác dụng an thần, điều hòa nhịp tim, giảm tình trạng bồn chồn lo lắng dồn dập.",
+        steps: [
+          "Bôi một lượng nhỏ Tinh Dầu Gừng Ấm lên vùng cổ tay.",
+          "Dùng Cây Day Ấn Gỗ Bách Xanh ấn nhẹ nhàng trực tiếp vào kẽ giữa hai gân.",
+          "Day xoay tròn từ nhẹ đến nặng trong 2 phút."
+        ],
+        toolId: "tool-stick-wood"
+      },
+
+      // Legs
+      {
+        id: "tuc-tam-ly",
+        code: "ST36",
+        name: "Huyệt Túc Tam Lý",
+        sinoName: "足三里 - Vị Kinh",
+        view: "front",
+        zone: "legs",
+        pos: "Dưới mắt gối ngoài đo xuống 3 thốn (bằng chiều rộng của 4 ngón tay khép lại) và cách mào xương chày ra ngoài 1 ngón tay.",
+        effects: "Cực kỳ đại bổ dưỡng cho lục phủ ngũ tạng, tăng thể lực thần kỳ, tăng cường chức năng tỳ vị (tiêu hóa), nâng đề kháng và kéo dài tuổi thọ.",
+        steps: [
+          "Ngồi thoải mái trên ghế, co nhẹ chân.",
+          "Sử dụng Cây Trị Liệu Sừng Cá (đầu to tròn) ấn mạnh vào huyệt.",
+          "Dùng lực tay day ấn xoay theo vòng tròn từ nhẹ tới nặng cho tới khi chân có cảm giác tức lan xuống bàn chân.",
+          "Bấm liên tục từ 3-5 phút mỗi ngày trước khi đi ngủ."
+        ],
+        toolId: "tool-sung-ca"
+      },
+      {
+        id: "tam-am-giao",
+        code: "SP6",
+        name: "Huyệt Tam Âm Giao",
+        sinoName: "三陰交 - Tỳ Kinh",
+        view: "front",
+        zone: "legs",
+        pos: "Từ đỉnh cao của mắt cá chân trong đo thẳng lên 3 thốn (khoảng 4 ngón tay chụm lại).",
+        effects: "Nơi hội tụ của 3 đường kinh âm lớn, cực kỳ tốt cho hệ sinh dục nữ, điều hòa kinh nguyệt, thải độc cơ thể, dưỡng nhan da sáng khỏe, giảm mất ngủ sâu.",
+        steps: [
+          "Dùng Cây Day Gỗ Bách Xanh day ấn theo chiều kim đồng hồ nhẹ nhàng.",
+          "Ấn từ từ xuống độ sâu cảm thấy hơi tê buốt dễ chịu, giữ 10 giây rồi buông ra.",
+          "Lặp lại 15-20 lần cho cả hai chân."
+        ],
+        toolId: "tool-stick-wood"
+      },
+      {
+        id: "thai-xung",
+        code: "LV3",
+        name: "Huyệt Thái Xung",
+        sinoName: "太衝 - Can Kinh",
+        view: "front",
+        zone: "legs",
+        pos: "Ở kẽ ngón chân cái và ngón chân thứ hai đo thẳng lên khoảng 1.5 thốn (ở chỗ lõm nhất).",
+        effects: "Giải độc gan, hạ hỏa tạng gan nhanh chóng, chữa cáu gắt tức giận, giảm nhức đầu căng thẳng tâm lý, điều hòa trị liệu cao huyết áp cực nhạy.",
+        steps: [
+          "Bôi Tinh Dầu Gừng Ấm, dùng đầu nhọn của Cây Trị Liệu Sừng day miết chéo từ trên xuống dưới kẽ ngón chân.",
+          "Day ấn liên tục trong vòng 2-3 phút, cảm nhận luồng khí chạy thông."
+        ],
+        toolId: "tool-sung-ca"
+      },
+
+      // BACK VIEW POINTS
+      {
+        id: "dai-chuy",
+        code: "GV14",
+        name: "Huyệt Đại Chùy",
+        sinoName: "大椎 - Đốc Mạch",
+        view: "back",
+        zone: "head",
+        pos: "Nằm dưới gai đốt sống cổ thứ 7 (ở chỗ lõm sâu nhất khi hơi cúi đầu xuống).",
+        effects: "Khai thông khí dương toàn thân, cắt đứt cơn cảm lạnh, giảm sốt cao tức thì, giảm tê mỏi cổ vai gáy do phong hàn chèn ép kinh mạch đầu cổ.",
+        steps: [
+          "Cúi đầu nhẹ, dùng đầu tròn Cây Gỗ Day Ấn tì vào huyệt.",
+          "Day ấn tròn mạnh tay một chút trong 2 phút.",
+          "Nên kết hợp miết xoa ấm vùng cổ bằng tinh dầu thảo dược."
+        ],
+        toolId: "tool-stick-wood"
+      },
+      {
+        id: "phe-du",
+        code: "BL13",
+        name: "Huyệt Phế Du",
+        sinoName: "肺俞 - Bàng Quang Kinh",
+        view: "back",
+        zone: "torso",
+        pos: "Dưới gai đốt sống ngực thứ 3 đo ngang ra 1.5 thốn.",
+        effects: "Bổ phế, cắt giảm ho khan, ho có đờm, hỗ trợ điều trị hen suyễn, cải thiện chức năng thông khí toàn lồng ngực và giảm mệt nhọc tinh thần.",
+        steps: [
+          "Sử dụng dụng cụ massage lưng gõ ấn nhẹ nhàng vùng huyệt.",
+          "Nếu dùng cối gỗ, nhờ người nhà đè cối ấn nhẹ xoa tròn đều đặn 3 phút."
+        ],
+        toolId: "tool-abdomen-coi"
+      },
+      {
+        id: "than-du",
+        code: "BL23",
+        name: "Huyệt Thận Du",
+        sinoName: "腎俞 - Bàng Quang Kinh",
+        view: "back",
+        zone: "torso",
+        pos: "Dưới gai đốt sống thắt lưng thứ 2 đo ngang ra 1.5 thốn (đối diện rốn ở phía sau lưng).",
+        effects: "Bồi bổ nguyên khí thận, trị dứt điểm chứng đau lưng mỏi gối, bổ dương tăng cường sinh lực nam nữ, nâng cao chất lượng giấc ngủ sâu.",
+        steps: [
+          "Dùng gót bàn tay hoặc sử dụng Cối Gỗ Ấn đặt áp sát vùng thắt lưng mỏi.",
+          "Thực hiện động tác ấn miết mạnh từ trên xuống dưới nhiều lần cho ấm nóng bừng vùng thận du."
+        ],
+        toolId: "tool-abdomen-coi"
+      }
+    ];
+
+    // --- PRODUCTS DATABASE (E-commerce) ---
+    const PRODUCTS = [
+      {
+        id: "combo-phuc-hoi",
+        tag: "combo",
+        region: "head",
+        name: "Combo Y Đạo Trị Liệu Trọn Gói (Đầu - Cổ - Vai gáy)",
+        desc: "Bộ giải pháp hoàn hảo gồm 1 Lược sừng trị liệu Bách Hội + 1 Cây day sừng cá + 1 Lọ Tinh Dầu Gừng Ấm truyền dẫn lực kinh lạc tốt hơn.",
+        price: 390000,
+        oldPrice: 480000,
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full text-brand-gold"><rect x="15" y="15" width="70" height="70" rx="15" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/><ellipse cx="50" cy="45" rx="20" ry="10" fill="currentColor" opacity="0.3"/><path d="M 35 65 L 65 65 M 40 73 L 60 73" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`,
+        badge: "BÁN CHẠY NHẤT"
+      },
+      {
+        id: "tool-comb",
+        tag: "horn",
+        region: "head",
+        name: "Lược Sừng Trị Liệu & Khai Thông Kinh Huyệt Bách Hội",
+        desc: "Chế tác hoàn toàn thủ công từ sừng trâu tự nhiên, có tác dụng khử phong, giảm stress, rụng tóc và thúc đẩy tuần hoàn não đỉnh.",
+        price: 150000,
+        oldPrice: 180000,
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full text-brand-gold"><path d="M 20 30 Q 50 15 80 30 L 80 65 Q 50 50 20 65 Z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M 28 45 L 28 60 M 36 43 L 36 58 M 44 42 L 44 57 M 52 42 L 52 57 M 60 43 L 60 58 M 68 45 L 68 60 M 74 48 L 74 61" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`,
+        badge: "SỪNG TRÂU THẬT"
+      },
+      {
+        id: "tool-sung-ca",
+        tag: "horn",
+        region: "torso",
+        name: "Cây Day Ấn Huyệt Sừng Hình Cá Đa Năng",
+        desc: "Đặc biệt hữu hiệu cho việc định lực tác động sâu vào các huyệt cơ dày như Hợp Cốc, Túc Tam Lý. Thiết kế cong dễ cầm nắm.",
+        price: 120000,
+        oldPrice: 145000,
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full text-brand-gold"><path d="M 15 50 Q 50 25 85 50 Q 70 70 50 65 Q 30 75 15 50 Z" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="70" cy="45" r="3" fill="currentColor"/><path d="M 15 50 L 5 45 L 8 55 Z" fill="currentColor"/></svg>`,
+        badge: "UY TÍN CAO"
+      },
+      {
+        id: "tool-abdomen-coi",
+        tag: "wood",
+        region: "torso",
+        name: "Cối Ấn Huyệt Gỗ Thơm Bách Xanh (Trị liệu Bụng)",
+        desc: "Lựa chọn số một cho huyệt Đản Trung, Khí Hải và vùng Thận Du. Gỗ Bách Xanh tỏa hương tinh dầu tự nhiên ấm áp thanh tịnh.",
+        price: 180000,
+        oldPrice: 220000,
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full text-brand-gold"><path d="M 30 20 L 70 20 L 65 70 A 15 15 0 0 1 35 70 Z" fill="none" stroke="currentColor" stroke-width="2.5"/><ellipse cx="50" cy="20" rx="20" ry="6" fill="currentColor" opacity="0.3"/><path d="M 50 20 L 50 60" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>`,
+        badge: "GỖ QUÝ THƠM"
+      },
+      {
+        id: "tool-stick-wood",
+        tag: "wood",
+        region: "legs",
+        name: "Cây Ấn Lục Giác Gỗ Bách Xanh Khai Kinh Lạc",
+        desc: "Sở hữu 6 cạnh góc đều đặn mài mịn, tác động chính xác tới các huyệt vị vùng chân và lòng bàn tay như Tam Âm Giao, Nội Quan.",
+        price: 90000,
+        oldPrice: 110000,
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full text-brand-gold"><polygon points="50,15 80,30 80,70 50,85 20,70 20,30" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="50" y1="15" x2="50" y2="85" stroke="currentColor" stroke-width="1.5"/></svg>`,
+        badge: "100% GỖ TỰ NHIÊN"
+      },
+      {
+        id: "ginger-oil",
+        tag: "combo",
+        region: "legs",
+        name: "Tinh Dầu Gừng Sả Ấm Y Đạo Thượng Hạng",
+        desc: "Xung dẫn truyền nhiệt nóng kích hoạt sinh huyệt gấp đôi thông thường. Chiết xuất tự nhiên dịu nhẹ an toàn tuyệt đối.",
+        price: 140000,
+        oldPrice: 165000,
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full text-brand-gold"><path d="M 35 40 L 65 40 L 65 85 Q 50 90 35 85 Z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M 45 40 L 45 25 L 55 25 L 55 40 Z" fill="currentColor" opacity="0.4"/><rect x="42" y="15" width="16" height="10" rx="2" fill="currentColor"/></svg>`,
+        badge: "DẪN KHÍ TUYỆT VỜI"
+      }
+    ];
+
+    // --- STATE MANAGEMENT ---
+    let currentTab = 'map'; // 'map' | 'shop' | 'guide'
+    let currentView = 'front'; // 'front' | 'back'
+    let activeZoomZone = null; // null | 'head' | 'torso' | 'legs'
+    let activeAcupointId = null; // ID of clicked point
+    let cart = []; // Array of {product: obj, qty: num}
+    let shopFilters = {
+      tag: 'all',
+      regions: []
+    };
+
+    // --- 3D ENGINE STATE ---
+    let scene, camera, renderer, humanGroup, acupointsMeshes = [];
+    let isDragging = false;
+    let dragStartPosition = { x: 0, y: 0 };
+    let previousMousePosition = { x: 0, y: 0 };
+    let targetRotationY = 0;
+    let targetRotationX = 0;
+    let currentRotationY = 0;
+    let currentRotationX = 0;
+    let autoRotateEnabled = true;
+
+    // Camera Zoom Coordinates
+    let targetCameraPos = { x: 0, y: 0.5, z: 7 };
+    let currentCameraPos = { x: 0, y: 0.5, z: 7 };
+
+    // Coordinates of 3D acupoints scaled to match the WebGL Human mesh perfectly
+    const ACUPOINT_3D_COORDS = {
+      "bach-hoi": { x: 0, y: 2.38, z: 0 },
+      "an-duong": { x: 0, y: 2.1, z: 0.46 },
+      "nhan-trung": { x: 0, y: 1.9, z: 0.48 },
+      "dan-trung": { x: 0, y: 1.15, z: 0.58 },
+      "khi-hai": { x: 0, y: 0.5, z: 0.54 },
+      "hop-coc": { x: -0.9, y: 0.35, z: 0.1 },
+      "noi-quan": { x: -0.78, y: 0.75, z: 0.1 },
+      "tuc-tam-ly": { x: -0.36, y: -0.7, z: 0.2 },
+      "tam-am-giao": { x: -0.2, y: -1.2, z: 0.12 },
+      "thai-xung": { x: -0.22, y: -1.45, z: 0.3 },
+      "dai-chuy": { x: 0, y: 1.5, z: -0.22 },
+      "phe-du": { x: -0.2, y: 1.25, z: -0.52 },
+      "than-du": { x: -0.2, y: 0.5, z: -0.52 }
+    };
+
+    // --- MAIN INITIALIZATION ---
+    window.onload = function() {
+      // Re-compile icons
+      lucide.createIcons();
+      // Initialize Three.js 3D Model engine
+      init3D();
+      // Render layout elements
+      renderShopProducts();
+      updateCartUI();
+    };
+
+    // --- TAB SWITCHING ---
+    function switchTab(tabId) {
+      currentTab = tabId;
+      
+      // Update Tab DOM visibility
+      document.getElementById('tab-map').classList.toggle('hidden', tabId !== 'map');
+      document.getElementById('tab-shop').classList.toggle('hidden', tabId !== 'shop');
+      document.getElementById('tab-guide').classList.toggle('hidden', tabId !== 'guide');
+
+      // Update Header active nav styles
+      const tabs = ['map', 'shop', 'guide'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === tabId) {
+          btn.className = "px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 text-brand-goldlight bg-brand-green bg-opacity-40";
+        } else {
+          btn.className = "px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 text-gray-300 hover:text-white hover:bg-brand-green hover:bg-opacity-20";
+        }
+      });
+      
+      if(tabId === 'shop') {
+        renderShopProducts();
+      }
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      menu.classList.toggle('hidden');
+    }
+
+    // --- THREE.JS HOLOGRAPHIC 3D ENGINE ---
+    function init3D() {
+      const container = document.getElementById('canvas-container');
+      if (!container) return;
+
+      // 1. Scene
+      scene = new THREE.Scene();
+
+      // 2. Camera
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(currentCameraPos.x, currentCameraPos.y, currentCameraPos.z);
+
+      // 3. Renderer with transparent background to match design perfectly
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // 4. Sleek futuristic medical lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+      scene.add(ambientLight);
+
+      const goldLight = new THREE.DirectionalLight(0xC5A059, 1.2);
+      goldLight.position.set(5, 10, 7);
+      scene.add(goldLight);
+
+      const tealLight = new THREE.DirectionalLight(0x1E3C2F, 1.5);
+      tealLight.position.set(-5, -5, -5);
+      scene.add(tealLight);
+
+      const centerGlow = new THREE.PointLight(0xE5D3B3, 1, 10);
+      centerGlow.position.set(0, 2, 2);
+      scene.add(centerGlow);
+
+      // 5. Parent Group for Mannequin + Acupoints
+      humanGroup = new THREE.Group();
+      scene.add(humanGroup);
+
+      // 6. Build anatomical body, wireframe and meridians
+      buildHumanMannequin();
+      buildMeridians();
+      build3DAcupoints();
+
+      // 7. Event Controllers
+      setupDragControls(container);
+      window.addEventListener('resize', onWindowResize);
+
+      // Support zoom in/out with scroll wheel directly inside the 3D frame
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const zoomDelta = e.deltaY * 0.005;
+        targetCameraPos.z = Math.max(2.5, Math.min(10, targetCameraPos.z + zoomDelta));
+      }, { passive: false });
+
+      // Start the render loop
+      animate();
+    }
+
+    // Custom build of 3D human mannequin using smoothed geometry primitives
+    function buildHumanMannequin() {
+      const bodyColor = 0x1E3C2F;
+      const wireframeColor = 0x8FA89B;
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: bodyColor,
+        roughness: 0.15,
+        metalness: 0.2,
+        transparent: true,
+        opacity: 0.38,
+        side: THREE.DoubleSide
+      });
+
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: wireframeColor,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.18
+      });
+
+      function addComponent(geometry, position, rotation = [0, 0, 0]) {
+        const mesh = new THREE.Mesh(geometry, bodyMat);
+        const wire = new THREE.Mesh(geometry, wireMat);
+        
+        mesh.position.set(...position);
+        mesh.rotation.set(...rotation);
+        wire.position.set(...position);
+        wire.rotation.set(...rotation);
+        
+        humanGroup.add(mesh);
+        humanGroup.add(wire);
+      }
+
+      // Head
+      addComponent(new THREE.SphereGeometry(0.48, 32, 32), [0, 1.95, 0]);
+      // Neck
+      addComponent(new THREE.CylinderGeometry(0.16, 0.18, 0.32, 16), [0, 1.55, 0]);
+      // Chest
+      addComponent(new THREE.CylinderGeometry(0.58, 0.44, 1.1, 16), [0, 0.9, 0]);
+      // Hips
+      addComponent(new THREE.CylinderGeometry(0.44, 0.48, 0.38, 16), [0, 0.25, 0]);
+
+      // Left Arm assembly
+      addComponent(new THREE.SphereGeometry(0.12, 16, 16), [-0.66, 1.35, 0]);
+      addComponent(new THREE.CylinderGeometry(0.11, 0.08, 1.1, 16), [-0.78, 0.85, 0], [0, 0, 0.12]);
+      
+      // Right Arm assembly
+      addComponent(new THREE.SphereGeometry(0.12, 16, 16), [0.66, 1.35, 0]);
+      addComponent(new THREE.CylinderGeometry(0.11, 0.08, 1.1, 16), [0.78, 0.85, 0], [0, 0, -0.12]);
+
+      // Legs Left
+      addComponent(new THREE.CylinderGeometry(0.2, 0.14, 1.5, 16), [-0.26, -0.6, 0]);
+      addComponent(new THREE.BoxGeometry(0.18, 0.1, 0.35), [-0.26, -1.4, 0.08]);
+
+      // Legs Right
+      addComponent(new THREE.CylinderGeometry(0.2, 0.14, 1.5, 16), [0.26, -0.6, 0]);
+      addComponent(new THREE.BoxGeometry(0.18, 0.1, 0.35), [0.26, -1.4, 0.08]);
+    }
+
+    // Drawing golden traditional channels (Kinh mạch)
+    function buildMeridians() {
+      const lineMaterial = new THREE.LineBasicMaterial({ color: 0xC5A059, linewidth: 2 });
+
+      // Front Vessel (Nhâm mạch)
+      const frontPoints = [
+        new THREE.Vector3(0, 2.45, 0),
+        new THREE.Vector3(0, 2.1, 0.48),
+        new THREE.Vector3(0, 1.5, 0.22),
+        new THREE.Vector3(0, 1.45, 0.58),
+        new THREE.Vector3(0, 0.8, 0.58),
+        new THREE.Vector3(0, 0.2, 0.48),
+        new THREE.Vector3(0, -1.35, 0.08)
+      ];
+      const frontGeom = new THREE.BufferGeometry().setFromPoints(frontPoints);
+      const frontLine = new THREE.Line(frontGeom, lineMaterial);
+      humanGroup.add(frontLine);
+
+      // Back Vessel (Đốc mạch)
+      const backPoints = [
+        new THREE.Vector3(0, 2.45, 0),
+        new THREE.Vector3(0, 2.05, -0.48),
+        new THREE.Vector3(0, 1.5, -0.22),
+        new THREE.Vector3(0, 1.45, -0.58),
+        new THREE.Vector3(0, 0.8, -0.58),
+        new THREE.Vector3(0, 0.2, -0.48),
+        new THREE.Vector3(0, -1.35, -0.08)
+      ];
+      const backGeom = new THREE.BufferGeometry().setFromPoints(backPoints);
+      const backLine = new THREE.Line(backGeom, lineMaterial);
+      humanGroup.add(backLine);
+    }
+
+    // Creating 3D clickable spheres for Acupoints
+    function build3DAcupoints() {
+      // Clear tracking array
+      acupointsMeshes.forEach(mesh => humanGroup.remove(mesh));
+      acupointsMeshes = [];
+
+      const pointGeom = new THREE.SphereGeometry(0.05, 16, 16);
+
+      ACUPOINTS.forEach(pt => {
+        const coords = ACUPOINT_3D_COORDS[pt.id];
+        if (!coords) return;
+
+        const isSelected = (pt.id === activeAcupointId);
+        const ptMat = new THREE.MeshStandardMaterial({
+          color: isSelected ? 0xFFFFFF : 0xC5A059,
+          emissive: isSelected ? 0xFFFFFF : 0xC5A059,
+          emissiveIntensity: isSelected ? 1.6 : 0.8,
+          roughness: 0.1,
+          metalness: 0.8
+        });
+
+        const mesh = new THREE.Mesh(pointGeom, ptMat);
+        mesh.position.set(coords.x, coords.y, coords.z);
+        mesh.userData = { acupointId: pt.id };
+
+        // Beautiful diagnostic glowing outer pulse rings
+        const ringGeom = new THREE.RingGeometry(0.07, 0.1, 16);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xC5A059,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.45
+        });
+        const ring = new THREE.Mesh(ringGeom, ringMat);
+        ring.position.copy(mesh.position);
+        ring.lookAt(new THREE.Vector3(coords.x, coords.y, coords.z + 1));
+        mesh.add(ring);
+
+        humanGroup.add(mesh);
+        acupointsMeshes.push(mesh);
+      });
+    }
+
+    // Custom Drag and Swipe rotation mechanics
+    function setupDragControls(container) {
+      let startX = 0, startY = 0;
+      const moveThreshold = 6; // px
+
+      function onStart(x, y) {
+        isDragging = false;
+        autoRotateEnabled = false; // pause rotation during interaction
+        startX = x;
+        startY = y;
+        previousMousePosition = { x, y };
+      }
+
+      function onMove(x, y) {
+        const deltaX = x - previousMousePosition.x;
+        const deltaY = y - previousMousePosition.y;
+
+        if (Math.abs(x - startX) > moveThreshold || Math.abs(y - startY) > moveThreshold) {
+          isDragging = true;
+        }
+
+        targetRotationY += deltaX * 0.007;
+        targetRotationX += deltaY * 0.007;
+
+        // Clip pitch tilt limits
+        targetRotationX = Math.max(-0.6, Math.min(0.6, targetRotationX));
+
+        previousMousePosition = { x, y };
+      }
+
+      function onEnd(clientX, clientY) {
+        if (!isDragging) {
+          // It's a precise click/tap -> Cast 3D Ray!
+          castRayAtPoint(clientX, clientY, container);
+        }
+      }
+
+      // Desktop Controllers
+      container.addEventListener('mousedown', (e) => {
+        onStart(e.clientX, e.clientY);
+        
+        const onMouseMove = (ev) => onMove(ev.clientX, ev.clientY);
+        const onMouseUp = (ev) => {
+          onEnd(ev.clientX, ev.clientY);
+          window.removeEventListener('mousemove', onMouseMove);
+          window.removeEventListener('mouseup', onMouseUp);
+        };
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+      });
+
+      // Mobile Touch Controllers
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) {
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length === 1) {
+          onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
+      });
+    }
+
+    // Raycast detection
+    function castRayAtPoint(clientX, clientY, container) {
+      const rect = container.getBoundingClientRect();
+      const mouse = new THREE.Vector2();
+      mouse.x = ((clientX - rect.left) / container.clientWidth) * 2 - 1;
+      mouse.y = -((clientY - rect.top) / container.clientHeight) * 2 + 1;
+
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(mouse, camera);
+
+      const intersects = raycaster.intersectObjects(acupointsMeshes);
+      if (intersects.length > 0) {
+        // Select the primary intersected acupoint
+        const id = intersects[0].object.userData.acupointId;
+        selectAcupoint(id);
+      }
+    }
+
+    // Loop renderer and smooth transitions
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (autoRotateEnabled) {
+        targetRotationY += 0.003;
+      }
+
+      // Smooth camera interpolation (lerping)
+      currentCameraPos.x += (targetCameraPos.x - currentCameraPos.x) * 0.08;
+      currentCameraPos.y += (targetCameraPos.y - currentCameraPos.y) * 0.08;
+      currentCameraPos.z += (targetCameraPos.z - currentCameraPos.z) * 0.08;
+      camera.position.set(currentCameraPos.x, currentCameraPos.y, currentCameraPos.z);
+
+      // Smooth model rotation interpolation
+      currentRotationY += (targetRotationY - currentRotationY) * 0.08;
+      currentRotationX += (targetRotationX - currentRotationX) * 0.08;
+
+      if (humanGroup) {
+        humanGroup.rotation.y = currentRotationY;
+        humanGroup.rotation.x = currentRotationX;
+
+        // Animate medical glow pulse
+        const time = Date.now() * 0.004;
+        acupointsMeshes.forEach(mesh => {
+          if (mesh.children.length > 0) {
+            const ring = mesh.children[0];
+            const pulse = 1 + Math.sin(time + mesh.position.y * 6) * 0.16;
+            ring.scale.set(pulse, pulse, 1);
+          }
+        });
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Auto resize Canvas
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    // Toggle auto-spin controls
+    function toggleAutoRotate() {
+      autoRotateEnabled = !autoRotateEnabled;
+      const textEl = document.getElementById('auto-rotate-text');
+      const btnEl = document.getElementById('btn-auto-rotate');
+      if (autoRotateEnabled) {
+        textEl.innerText = "Tắt Xoay";
+        btnEl.classList.remove('opacity-60');
+      } else {
+        textEl.innerText = "Bật Xoay";
+        btnEl.classList.add('opacity-60');
+      }
+    }
+
+    // Fast reset
+    function resetModelRotation() {
+      targetRotationX = 0;
+      targetRotationY = 0;
+      autoRotateEnabled = false;
+      document.getElementById('auto-rotate-text').innerText = "Bật Xoay";
+      document.getElementById('btn-auto-rotate').classList.add('opacity-60');
+      resetZoom();
+    }
+
+
+    // --- SWAPPING VIEWS (INTEGRATED WITH 3D MANNEQUIN MOVEMENT) ---
+    function switchView(viewSide) {
+      currentView = viewSide;
+      
+      const btnFront = document.getElementById('btn-view-front');
+      const btnBack = document.getElementById('btn-view-back');
+      if (viewSide === 'front') {
+        btnFront.className = "px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-green text-white shadow-sm";
+        btnBack.className = "px-4 py-1.5 rounded-full text-xs font-bold transition-all text-gray-600 hover:text-brand-dark";
+        document.getElementById('view-side-label').innerText = "Diện Kháng - Mặt Trước";
+        
+        // Face forward in 3D
+        targetRotationY = 0;
+        targetRotationX = 0;
+      } else {
+        btnBack.className = "px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-green text-white shadow-sm";
+        btnFront.className = "px-4 py-1.5 rounded-full text-xs font-bold transition-all text-gray-600 hover:text-brand-dark";
+        document.getElementById('view-side-label').innerText = "Vùng Lưng - Mặt Sau";
+        
+        // Spin 180 degrees backwards in 3D
+        targetRotationY = Math.PI;
+        targetRotationX = 0;
+      }
+
+      autoRotateEnabled = false;
+      document.getElementById('btn-auto-rotate').classList.add('opacity-60');
+      document.getElementById('auto-rotate-text').innerText = "Bật Xoay";
+
+      resetZoom();
+    }
+
+
+    // --- ACUPOINT SELECTION & LINK TO COMMERCE ---
+    function selectAcupoint(id) {
+      activeAcupointId = id;
+      
+      // Highlight the clicked 3D sphere material
+      update3DAcupointHighlight();
+
+      const pt = ACUPOINTS.find(item => item.id === id);
+      if (!pt) return;
+
+      // Automatically focus view side and animate zoom level
+      if (pt.view === 'back') {
+        targetRotationY = Math.PI;
+        document.getElementById('view-side-label').innerText = "Vùng Lưng - Mặt Sau";
+        document.getElementById('btn-view-back').className = "px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-green text-white shadow-sm";
+        document.getElementById('btn-view-front').className = "px-4 py-1.5 rounded-full text-xs font-bold transition-all text-gray-600 hover:text-brand-dark";
+      } else {
+        targetRotationY = 0;
+        document.getElementById('view-side-label').innerText = "Diện Kháng - Mặt Trước";
+        document.getElementById('btn-view-front').className = "px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-green text-white shadow-sm";
+        document.getElementById('btn-view-back').className = "px-4 py-1.5 rounded-full text-xs font-bold transition-all text-gray-600 hover:text-brand-dark";
+      }
+
+      autoRotateEnabled = false;
+      document.getElementById('btn-auto-rotate').classList.add('opacity-60');
+      document.getElementById('auto-rotate-text').innerText = "Bật Xoay";
+
+      zoomToZone(pt.zone);
+
+      // Display Info Panel
+      document.getElementById('default-info-panel').classList.add('hidden');
+      const panel = document.getElementById('active-detail-panel');
+      panel.classList.remove('hidden');
+
+      // Update Panel text details
+      document.getElementById('detail-code').innerText = pt.code;
+      document.getElementById('detail-name').innerText = pt.name;
+      document.getElementById('detail-sino').innerText = pt.sinoName || pt.code;
+      document.getElementById('detail-pos').innerText = pt.pos;
+      document.getElementById('detail-tab-effects-content').innerText = pt.effects;
+
+      // Render steps list
+      const stepsContainer = document.getElementById('detail-steps-list');
+      stepsContainer.innerHTML = '';
+      pt.steps.forEach(st => {
+        const li = document.createElement('li');
+        li.innerText = st;
+        stepsContainer.appendChild(li);
+      });
+
+      // Default sub-tab inside details
+      switchDetailTab('effects');
+
+      // INTEGRATE COMMERCE LINKAGE (Find related tool)
+      const tool = PRODUCTS.find(p => p.id === pt.toolId);
+      if (tool) {
+        document.getElementById('suggested-tool-container').classList.remove('hidden');
+        document.getElementById('suggested-tool-name').innerText = tool.name;
+        document.getElementById('suggested-tool-desc').innerText = tool.desc;
+        document.getElementById('suggested-tool-price').innerText = tool.price.toLocaleString('vi-VN') + "đ";
+        document.getElementById('tool-svg-box').innerHTML = tool.svg;
+        
+        // Link add to cart button
+        const btn = document.getElementById('btn-add-suggested-tool');
+        btn.onclick = function() {
+          addToCart(tool.id);
+        };
+      } else {
+        document.getElementById('suggested-tool-container').classList.add('hidden');
+      }
+
+      // Re-trigger icon parsing in dynamically loaded cards
+      lucide.createIcons();
+    }
+
+    // Shift material characteristics dynamically to highlight chosen point
+    function update3DAcupointHighlight() {
+      acupointsMeshes.forEach(mesh => {
+        const isSelected = (mesh.userData.acupointId === activeAcupointId);
+        mesh.material.color.setHex(isSelected ? 0xFFFFFF : 0xC5A059);
+        mesh.material.emissive.setHex(isSelected ? 0xFFFFFF : 0xC5A059);
+        mesh.material.emissiveIntensity = isSelected ? 1.6 : 0.8;
+        
+        const scale = isSelected ? 1.4 : 1.0;
+        mesh.scale.set(scale, scale, scale);
+      });
+    }
+
+    function resetToGlobalInfo() {
+      activeAcupointId = null;
+      update3DAcupointHighlight();
+      resetZoom();
+      document.getElementById('active-detail-panel').classList.add('hidden');
+      document.getElementById('default-info-panel').classList.remove('hidden');
+    }
+
+    function switchDetailTab(tab) {
+      const btnEffects = document.getElementById('btn-tab-effects');
+      const btnSteps = document.getElementById('btn-tab-steps');
+      const cEffects = document.getElementById('detail-tab-effects-content');
+      const cSteps = document.getElementById('detail-tab-steps-content');
+
+      if (tab === 'effects') {
+        btnEffects.className = "pb-2 border-b-2 border-brand-gold text-brand-dark mr-4 font-bold";
+        btnSteps.className = "pb-2 border-b-2 border-transparent text-gray-400 hover:text-brand-green font-semibold";
+        cEffects.classList.remove('hidden');
+        cSteps.classList.add('hidden');
+      } else {
+        btnSteps.className = "pb-2 border-b-2 border-brand-gold text-brand-dark mr-4 font-bold";
+        btnEffects.className = "pb-2 border-b-2 border-transparent text-gray-400 hover:text-brand-green font-semibold";
+        cSteps.classList.remove('hidden');
+        cEffects.classList.add('hidden');
+      }
+    }
+
+    // Camera zooms targeting different physical coordinates
+    function zoomToZone(zoneId) {
+      activeZoomZone = zoneId;
+      let zoomLabel = "1.0x (ALL)";
+
+      if (zoneId === 'head') {
+        targetCameraPos = { x: 0, y: 1.95, z: 2.8 };
+        zoomLabel = "2.3x (Cận Đầu & Cổ)";
+      } else if (zoneId === 'torso') {
+        targetCameraPos = { x: 0, y: 0.85, z: 3.5 };
+        zoomLabel = "1.7x (Cận Ngực & Bụng)";
+      } else if (zoneId === 'legs') {
+        targetCameraPos = { x: 0, y: -0.7, z: 3.4 };
+        zoomLabel = "1.6x (Cận Chân)";
+      }
+
+      document.getElementById('hud-zoom').innerText = `ZOOM_LEVEL: ${zoomLabel}`;
+    }
+
+    function resetZoom() {
+      activeZoomZone = null;
+      targetCameraPos = { x: 0, y: 0.5, z: 7 };
+      document.getElementById('hud-zoom').innerText = `ZOOM_LEVEL: 1.0x (ALL)`;
+    }
+
+
+    // --- SEARCH ACUPOINTS AUTO-SUGGEST ---
+    function handleSearch(val) {
+      const dropdown = document.getElementById('search-dropdown');
+      if (!val.trim()) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+
+      const query = val.toLowerCase();
+      const results = ACUPOINTS.filter(pt => 
+        pt.name.toLowerCase().includes(query) || 
+        pt.code.toLowerCase().includes(query) ||
+        pt.effects.toLowerCase().includes(query)
+      );
+
+      dropdown.innerHTML = '';
+      if (results.length === 0) {
+        dropdown.innerHTML = '<div class="p-4 text-xs text-gray-500 text-center">Không tìm thấy huyệt đạo phù hợp</div>';
+      } else {
+        results.forEach(pt => {
+          const item = document.createElement('div');
+          item.className = "p-3 border-b border-brand-beige hover:bg-brand-beige hover:bg-opacity-40 cursor-pointer flex items-center justify-between transition-colors";
+          item.onclick = function() {
+            dropdown.classList.add('hidden');
+            document.getElementById('global-search').value = pt.name;
+            switchTab('map');
+            selectAcupoint(pt.id);
+          };
+
+          item.innerHTML = `
+            <div>
+              <div class="text-sm font-bold text-brand-dark">${pt.name} <span class="text-xxs font-mono text-brand-gold bg-brand-beige px-1.5 rounded">${pt.code}</span></div>
+              <div class="text-xxs text-gray-500 line-clamp-1 mt-0.5">${pt.pos}</div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-brand-gold"></i>
+          `;
+          dropdown.appendChild(item);
+        });
+      }
+
+      dropdown.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // Close search dropdown on click outside
+    document.addEventListener('click', function(e) {
+      const searchBox = document.getElementById('global-search');
+      const dropdown = document.getElementById('search-dropdown');
+      if (e.target !== searchBox && e.target !== dropdown) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+
+    // --- COMMERCE & STORE FRONTEND ENGINE ---
+    function renderShopProducts() {
+      const grid = document.getElementById('product-grid');
+      grid.innerHTML = '';
+
+      let list = PRODUCTS;
+
+      if (shopFilters.tag !== 'all') {
+        list = list.filter(p => p.tag === shopFilters.tag);
+      }
+
+      if (shopFilters.regions.length > 0) {
+        list = list.filter(p => shopFilters.regions.includes(p.region));
+      }
+
+      list.forEach(p => {
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-3xl overflow-hidden shadow-lg border border-brand-beige hover:-translate-y-1.5 transition-transform duration-300 flex flex-col justify-between h-full";
+        
+        card.innerHTML = `
+          <div>
+            <div class="h-44 bg-brand-beige bg-opacity-30 flex items-center justify-center p-6 relative overflow-hidden">
+              <div class="w-24 h-24 text-brand-gold flex items-center justify-center">
+                ${p.svg}
+              </div>
+              <span class="absolute top-3 left-3 px-2.5 py-1 text-xxs font-bold rounded-md bg-brand-gold bg-opacity-20 text-brand-gold">
+                ${p.badge}
+              </span>
+            </div>
+            
+            <div class="p-5">
+              <h4 class="text-base font-bold text-brand-dark line-clamp-1">${p.name}</h4>
+              <p class="text-xs text-gray-500 mt-2 line-clamp-3 leading-relaxed">${p.desc}</p>
+            </div>
+          </div>
+
+          <div class="p-5 pt-0">
+            <div class="flex items-baseline gap-2 mb-4">
+              <span class="text-lg font-bold text-brand-gold">${p.price.toLocaleString('vi-VN')}đ</span>
+              <span class="text-xs text-gray-400 line-through">${p.oldPrice.toLocaleString('vi-VN')}đ</span>
+            </div>
+            <button onclick="addToCart('${p.id}')" class="w-full py-2.5 bg-brand-green hover:bg-brand-dark text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+              <i data-lucide="shopping-cart" class="w-4 h-4"></i> Thêm vào giỏ
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    function filterShop(tagId) {
+      shopFilters.tag = tagId;
+
+      const tags = ['all', 'combo', 'horn', 'wood'];
+      tags.forEach(t => {
+        const btn = document.getElementById(`filter-btn-${t}`);
+        if(btn) {
+          if (t === tagId) {
+            btn.className = "w-full text-left px-3 py-2 rounded-lg text-sm font-semibold transition-all bg-brand-beige text-brand-dark border-l-4 border-brand-gold";
+          } else {
+            btn.className = "w-full text-left px-3 py-2 rounded-lg text-sm font-semibold transition-all text-gray-600 hover:bg-brand-beige hover:bg-opacity-50";
+          }
+        }
+      });
+
+      renderShopProducts();
+    }
+
+    function filterByRegion(region, checked) {
+      if (checked) {
+        shopFilters.regions.push(region);
+      } else {
+        shopFilters.regions = shopFilters.regions.filter(r => r !== region);
+      }
+      renderShopProducts();
+    }
+
+
+    // --- SHOPPING CART LOGIC ---
+    function toggleCartDrawer(isOpen) {
+      const drawer = document.getElementById('cart-drawer');
+      drawer.classList.toggle('hidden', !isOpen);
+    }
+
+    function addToCart(productId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod) return;
+
+      const existingItem = cart.find(item => item.product.id === productId);
+      if (existingItem) {
+        existingItem.qty += 1;
+      } else {
+        cart.push({ product: prod, qty: 1 });
+      }
+
+      updateCartUI();
+      toggleCartDrawer(true);
+    }
+
+    function removeFromCart(productId) {
+      cart = cart.filter(item => item.product.id !== productId);
+      updateCartUI();
+    }
+
+    function updateQty(productId, amount) {
+      const item = cart.find(i => i.product.id === productId);
+      if (!item) return;
+
+      item.qty += amount;
+      if (item.qty <= 0) {
+        removeFromCart(productId);
+      } else {
+        updateCartUI();
+      }
+    }
+
+    function updateCartUI() {
+      const container = document.getElementById('cart-items-container');
+      const badge = document.getElementById('cart-badge');
+      const totalPriceEl = document.getElementById('cart-total-price');
+      
+      container.innerHTML = '';
+      
+      let totalQty = 0;
+      let totalPrice = 0;
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-20 text-center">
+            <i data-lucide="shopping-cart" class="w-16 h-16 text-brand-sage opacity-30 mb-4 animate-pulse"></i>
+            <p class="text-sm font-semibold text-gray-500">Giỏ hàng của bạn đang trống</p>
+            <button onclick="toggleCartDrawer(false); switchTab('shop')" class="mt-4 px-5 py-2 bg-brand-gold text-brand-dark text-xs font-bold rounded-full shadow-md">
+              Mua Sắm Ngay
+            </button>
+          </div>
+        `;
+      } else {
+        cart.forEach(item => {
+          totalQty += item.qty;
+          totalPrice += item.product.price * item.qty;
+
+          const itemRow = document.createElement('div');
+          itemRow.className = "flex items-center gap-4 py-4 border-b border-brand-beige";
+          itemRow.innerHTML = `
+            <div class="w-14 h-14 bg-brand-beige bg-opacity-35 rounded-xl flex items-center justify-center p-2 flex-shrink-0">
+              ${item.product.svg}
+            </div>
+            
+            <div class="flex-grow">
+              <h4 class="text-xs font-bold text-brand-dark line-clamp-1">${item.product.name}</h4>
+              <p class="text-xs text-brand-gold font-bold mt-1">${(item.product.price * item.qty).toLocaleString('vi-VN')}đ</p>
+              
+              <div class="flex items-center justify-between mt-2">
+                <!-- Quantity adjust -->
+                <div class="flex items-center gap-2 border border-brand-beige rounded-lg px-1.5 py-0.5">
+                  <button onclick="updateQty('${item.product.id}', -1)" class="text-gray-500 hover:text-brand-gold transition-colors">
+                    <i data-lucide="minus" class="w-3 h-3"></i>
+                  </button>
+                  <span class="text-xs font-bold text-brand-dark min-w-[12px] text-center">${item.qty}</span>
+                  <button onclick="updateQty('${item.product.id}', 1)" class="text-gray-500 hover:text-brand-gold transition-colors">
+                    <i data-lucide="plus" class="w-3 h-3"></i>
+                  </button>
+                </div>
+
+                <!-- Delete -->
+                <button onclick="removeFromCart('${item.product.id}')" class="text-xs text-red-400 hover:text-red-600 font-semibold flex items-center gap-0.5">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
+                </button>
+              </div>
+            </div>
+          `;
+          container.appendChild(itemRow);
+        });
+      }
+
+      // Update badge count
+      if (totalQty > 0) {
+        badge.innerText = totalQty;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      // Update prices
+      totalPriceEl.innerText = totalPrice.toLocaleString('vi-VN') + "đ";
+
+      lucide.createIcons();
+    }
+
+    // Simulated Checkout
+    function processCheckout() {
+      if (cart.length === 0) {
+        showNotification("Vui lòng thêm ít nhất một dụng cụ trị liệu vào giỏ hàng trước!");
+        return;
+      }
+      
+      toggleCartDrawer(false);
+      toggleCheckoutModal(true);
+      
+      // Empty cart on successful purchase
+      cart = [];
+      updateCartUI();
+    }
+
+    function toggleCheckoutModal(isOpen) {
+      const modal = document.getElementById('checkout-modal');
+      modal.classList.toggle('hidden', !isOpen);
+    }
+
+    // --- SYSTEM NOTIFICATIONS TOAST ---
+    function showNotification(message) {
+      const toast = document.createElement('div');
+      toast.className = "fixed bottom-5 left-1/2 transform -translate-x-1/2 z-50 bg-brand-dark text-brand-goldlight px-6 py-3 rounded-full border border-brand-gold border-opacity-40 shadow-2xl font-semibold text-xs flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2";
+      toast.innerHTML = `<i data-lucide="bell" class="w-4 h-4 text-brand-gold animate-bounce"></i> <span>${message}</span>`;
+      document.body.appendChild(toast);
+      
+      lucide.createIcons();
+      
+      setTimeout(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      }, 50);
+      
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+  </script>
+</body>
+</html>
